@@ -1,0 +1,502 @@
+<?php
+// Koneksi ke database Laragon / MySQL
+$host = "localhost";
+$user = "root";
+$pass = "";
+$db   = "gizi_desa"; // ganti sesuai nama database kamu
+
+$conn = mysqli_connect($host, $user, $pass, $db);
+
+// Cek koneksi
+if (!$conn) {
+    die("Koneksi database gagal: " . mysqli_connect_error());
+}
+
+// Supaya bisa pakai session login nanti
+session_start();
+?>
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gizi Desa - Cegah Stunting</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Welcome Screen -->
+    <div id="welcomeScreen" class="welcome-screen">
+        <div class="welcome-content">
+            <div class="welcome-icon">🌱</div>
+            <h1>Selamat Datang di Gizi Desa</h1>
+            <p>Platform Edukasi Gizi dan Pencegahan Stunting</p>
+            <div class="welcome-buttons">
+                <button onclick="enterWebsite()" class="btn btn-primary">Masuk ke Website</button>
+                <button onclick="navigateToPage('login')" class="btn btn-secondary">Login</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation Bar -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-container">
+            <div class="logo">
+                🌱 Gizi Desa
+            </div>
+            <ul class="nav-menu">
+                <li><a href="#" onclick="navigateToPage('home')">Beranda</a></li>
+                <li><a href="#" onclick="navigateToPage('edukasi')">Edukasi</a></li>
+                <li><a href="#" onclick="navigateToPage('pemantauan')">Pemantauan</a></li>
+                <li><a href="#" onclick="navigateToPage('komunitas')">Komunitas</a></li>
+                <li><a href="#" id="authLink" onclick="navigateToPage('login')">Login</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Home Page -->
+    <div id="home" class="page active">
+        <section class="hero">
+            <div class="hero-overlay"></div>
+            <div class="hero-content">
+                <h1>Cegah Stunting, Wujudkan Generasi Sehat</h1>
+                <p>Mari bersama-sama membangun masa depan Indonesia yang lebih sehat melalui gizi yang baik</p>
+                <div class="hero-buttons">
+                    <button class="btn btn-primary" onclick="navigateToPage('edukasi')">Mulai Belajar</button>
+                    <button class="btn btn-secondary" onclick="navigateToPage('pemantauan')">Pantau Gizi Anak</button>
+                </div>
+            </div>
+        </section>
+
+        <div class="container">
+            <h2 class="section-title">Fitur Unggulan</h2>
+            <p class="section-subtitle">Layanan lengkap untuk mendukung tumbuh kembang anak Indonesia</p>
+            
+            <div class="features">
+                <div class="feature-card" onclick="navigateToPage('edukasi')">
+                    <div class="feature-icon">📚</div>
+                    <h3>Artikel Edukasi</h3>
+                    <p>Pelajari tentang gizi seimbang dan cara mencegah stunting dengan artikel yang mudah dipahami</p>
+                </div>
+                
+                <div class="feature-card" onclick="navigateToPage('pemantauan')">
+                    <div class="feature-icon">📊</div>
+                    <h3>Pemantauan Gizi</h3>
+                    <p>Pantau pertumbuhan dan status gizi anak Anda secara berkala</p>
+                </div>
+                
+                <div class="feature-card" onclick="navigateToPage('home'); setTimeout(() => document.getElementById('quiz').scrollIntoView({behavior: 'smooth'}), 100)">
+                    <div class="feature-icon">🎯</div>
+                    <h3>Kuis Interaktif</h3>
+                    <p>Uji pengetahuan Anda tentang gizi dan stunting dengan kuis menarik</p>
+                </div>
+                
+                <div class="feature-card" onclick="navigateToPage('komunitas')">
+                    <div class="feature-icon">👥</div>
+                    <h3>Komunitas</h3>
+                    <p>Bergabung dengan komunitas orang tua untuk saling berbagi pengalaman</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quiz Section -->
+        <div class="container" id="quiz">
+            <div class="quiz-section">
+                <h2 style="color: #333; margin-bottom: 1rem;">Uji Pengetahuan Gizi Anda</h2>
+                <p style="color: #666; margin-bottom: 2rem;">Jawab pertanyaan seputar gizi dan stunting untuk mengukur pemahaman Anda</p>
+                
+                <div id="startButton">
+                    <button class="btn btn-primary" onclick="startQuiz()">Mulai Kuis</button>
+                </div>
+
+                <div id="quizContent" style="display: none;">
+                    <div id="questionNumber" style="color: #333; font-weight: bold; margin-bottom: 1rem;"></div>
+                    <div id="questionText" style="color: #333; font-size: 1.2rem; margin-bottom: 2rem; text-align: left;"></div>
+                    <div id="answerButtons" style="display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1rem;"></div>
+                    <div id="feedback" style="display: none; padding: 1rem; border-radius: 10px; margin: 1rem 0; text-align: left;"></div>
+                    <button id="nextButton" class="btn btn-primary" onclick="nextQuestion()" style="display: none;">Pertanyaan Selanjutnya</button>
+                </div>
+
+                <div id="quizResult" style="display: none;">
+                    <h3 style="color: #333; font-size: 1.5rem; margin-bottom: 1rem;">Hasil Kuis Anda</h3>
+                    <div style="font-size: 3rem; color: #667eea; font-weight: bold; margin: 1rem 0;" id="finalScore"></div>
+                    <p id="resultMessage" style="color: #333; font-size: 1.1rem; margin-bottom: 2rem;"></p>
+                    <button class="btn btn-primary" onclick="restartQuiz()">Ulangi Kuis</button>
+                    <button class="btn btn-secondary" onclick="navigateToPage('edukasi')" style="margin-left: 1rem;">Pelajari Lebih Lanjut</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edukasi Page -->
+    <div id="edukasi" class="page">
+        <div class="page-hero">
+            <h1>Artikel Edukasi Gizi</h1>
+            <p>Temukan informasi lengkap seputar gizi anak dan pencegahan stunting</p>
+        </div>
+
+        <div class="container">
+            <div class="articles">
+                <div class="article-card" onclick="openArticle('gizi-seimbang')">
+                    <div class="article-image">🍎</div>
+                    <div class="article-content">
+                        <span class="article-badge">Gizi Seimbang</span>
+                        <h3>Panduan Lengkap Gizi Seimbang untuk Balita</h3>
+                        <p>Pelajari cara memberikan nutrisi yang tepat untuk mendukung tumbuh kembang optimal anak Anda</p>
+                        <button class="btn-read-more">Baca Selengkapnya →</button>
+                    </div>
+                </div>
+
+                <div class="article-card" onclick="openArticle('asi-eksklusif')">
+                    <div class="article-image">🍼</div>
+                    <div class="article-content">
+                        <span class="article-badge">ASI Eksklusif</span>
+                        <h3>Manfaat ASI Eksklusif 6 Bulan</h3>
+                        <p>Mengapa ASI eksklusif penting dan bagaimana cara memaksimalkan pemberian ASI untuk bayi</p>
+                        <button class="btn-read-more">Baca Selengkapnya →</button>
+                    </div>
+                </div>
+
+                <div class="article-card" onclick="openArticle('mpasi')">
+                    <div class="article-image">🥗</div>
+                    <div class="article-content">
+                        <span class="article-badge">MPASI</span>
+                        <h3>Resep MPASI Bergizi dan Lezat</h3>
+                        <p>Kumpulan resep makanan pendamping ASI yang mudah dibuat dan kaya nutrisi</p>
+                        <button class="btn-read-more">Baca Selengkapnya →</button>
+                    </div>
+                </div>
+
+                <div class="article-card" onclick="openArticle('stunting')">
+                    <div class="article-image">📏</div>
+                    <div class="article-content">
+                        <span class="article-badge">Stunting</span>
+                        <h3>Mengenal dan Mencegah Stunting</h3>
+                        <p>Apa itu stunting, penyebabnya, dan langkah-langkah pencegahan yang bisa dilakukan</p>
+                        <button class="btn-read-more">Baca Selengkapnya →</button>
+                    </div>
+                </div>
+
+                <div class="article-card" onclick="openArticle('posyandu')">
+                    <div class="article-image">🏥</div>
+                    <div class="article-content">
+                        <span class="article-badge">Kesehatan</span>
+                        <h3>Pentingnya Pemeriksaan Rutin di Posyandu</h3>
+                        <p>Manfaat memantau pertumbuhan anak secara berkala di posyandu untuk deteksi dini masalah gizi</p>
+                        <button class="btn-read-more">Baca Selengkapnya →</button>
+                    </div>
+                </div>
+
+                <div class="article-card" onclick="openArticle('zat-gizi')">
+                    <div class="article-image">🥛</div>
+                    <div class="article-content">
+                        <span class="article-badge">Nutrisi</span>
+                        <h3>Zat Gizi Penting untuk Cegah Stunting</h3>
+                        <p>Protein, zat besi, zinc, dan nutrisi lain yang wajib ada dalam menu harian anak</p>
+                        <button class="btn-read-more">Baca Selengkapnya →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Article Detail Modal -->
+            <div id="articleModal" class="article-modal">
+                <div class="article-modal-content">
+                    <span class="close-modal" onclick="closeArticle()">&times;</span>
+                    <div id="articleDetail"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pemantauan Page -->
+    <div id="pemantauan" class="page">
+        <div class="page-hero">
+            <h1>Pemantauan Status Gizi Anak</h1>
+            <p>Pantau pertumbuhan dan status gizi anak Anda secara berkala</p>
+        </div>
+
+        <div class="container">
+            <!-- Tab Navigation -->
+            <div class="tab-navigation">
+                <button class="tab-btn active" onclick="switchTab('kalkulator')">
+                    <span class="tab-icon">📊</span>
+                    Kalkulator Gizi
+                </button>
+                <button class="tab-btn" onclick="switchTab('jurnal')">
+                    <span class="tab-icon">📝</span>
+                    Jurnal Mingguan
+                </button>
+                <button class="tab-btn" onclick="switchTab('riwayat')">
+                    <span class="tab-icon">📈</span>
+                    Riwayat Pertumbuhan
+                </button>
+            </div>
+
+            <!-- Tab Content: Kalkulator -->
+            <div id="kalkulator-tab" class="tab-content active">
+                <div class="monitoring-card">
+                    <h3>Kalkulator Status Gizi</h3>
+                    <div class="form-group">
+                        <label>Berat Badan (kg)</label>
+                        <input type="number" id="beratBadan" placeholder="Contoh: 12.5" step="0.1">
+                    </div>
+                    <div class="form-group">
+                        <label>Tinggi Badan (cm)</label>
+                        <input type="number" id="tinggiBadan" placeholder="Contoh: 85" step="0.1">
+                    </div>
+                    <div class="form-group">
+                        <label>Usia (bulan)</label>
+                        <input type="number" id="usia" placeholder="Contoh: 24">
+                    </div>
+                    <button class="btn btn-primary" onclick="hitungStatusGizi()">Hitung Status Gizi</button>
+                </div>
+
+                <div id="hasilPemantauan" class="result-card" style="display: none;">
+                    <h3>Hasil Pemantauan</h3>
+                    <div class="result-item">
+                        <span class="result-label">Status Gizi:</span>
+                        <span class="result-value" id="statusGizi"></span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">Kategori:</span>
+                        <span class="result-value" id="kategori"></span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">Rekomendasi:</span>
+                        <p id="rekomendasi" style="margin-top: 0.5rem; color: #666;"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab Content: Jurnal Mingguan -->
+            <div id="jurnal-tab" class="tab-content">
+                <div class="journal-container">
+                    <div class="journal-header">
+                        <h3>📝 Jurnal Pemantauan Mingguan</h3>
+                        <p>Ceritakan aktivitas makan dan kegiatan anak Anda setiap hari</p>
+                    </div>
+
+                    <!-- Week Selector -->
+                    <div class="week-selector">
+                        <button class="btn-week-nav" onclick="previousWeek()">◀ Minggu Lalu</button>
+                        <span id="currentWeekDisplay" class="current-week">Minggu ini</span>
+                        <button class="btn-week-nav" onclick="nextWeek()">Minggu Depan ▶</button>
+                    </div>
+
+                    <!-- Daily Journal Cards -->
+                    <div class="daily-journals">
+                        <div class="day-card" id="day-senin">
+                            <div class="day-header">
+                                <h4>SENIN</h4>
+                                <span class="day-date" id="date-senin">-</span>
+                            </div>
+                            <button class="btn-add-journal" onclick="openJournalForm('senin')">+ Tambah Catatan</button>
+                            <div class="journal-entries" id="entries-senin"></div>
+                        </div>
+
+                        <div class="day-card" id="day-selasa">
+                            <div class="day-header">
+                                <h4>SELASA</h4>
+                                <span class="day-date" id="date-selasa">-</span>
+                            </div>
+                            <button class="btn-add-journal" onclick="openJournalForm('selasa')">+ Tambah Catatan</button>
+                            <div class="journal-entries" id="entries-selasa"></div>
+                        </div>
+
+                        <div class="day-card" id="day-rabu">
+                            <div class="day-header">
+                                <h4>RABU</h4>
+                                <span class="day-date" id="date-rabu">-</span>
+                            </div>
+                            <button class="btn-add-journal" onclick="openJournalForm('rabu')">+ Tambah Catatan</button>
+                            <div class="journal-entries" id="entries-rabu"></div>
+                        </div>
+
+                        <div class="day-card" id="day-kamis">
+                            <div class="day-header">
+                                <h4>KAMIS</h4>
+                                <span class="day-date" id="date-kamis">-</span>
+                            </div>
+                            <button class="btn-add-journal" onclick="openJournalForm('kamis')">+ Tambah Catatan</button>
+                            <div class="journal-entries" id="entries-kamis"></div>
+                        </div>
+
+                        <div class="day-card" id="day-jumat">
+                            <div class="day-header">
+                                <h4>JUMAT</h4>
+                                <span class="day-date" id="date-jumat">-</span>
+                            </div>
+                            <button class="btn-add-journal" onclick="openJournalForm('jumat')">+ Tambah Catatan</button>
+                            <div class="journal-entries" id="entries-jumat"></div>
+                        </div>
+
+                        <div class="day-card" id="day-sabtu">
+                            <div class="day-header">
+                                <h4>SABTU</h4>
+                                <span class="day-date" id="date-sabtu">-</span>
+                            </div>
+                            <button class="btn-add-journal" onclick="openJournalForm('sabtu')">+ Tambah Catatan</button>
+                            <div class="journal-entries" id="entries-sabtu"></div>
+                        </div>
+
+                        <div class="day-card" id="day-minggu">
+                            <div class="day-header">
+                                <h4>MINGGU</h4>
+                                <span class="day-date" id="date-minggu">-</span>
+                            </div>
+                            <button class="btn-add-journal" onclick="openJournalForm('minggu')">+ Tambah Catatan</button>
+                            <div class="journal-entries" id="entries-minggu"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab Content: Riwayat -->
+            <div id="riwayat-tab" class="tab-content">
+                <div class="history-container">
+                    <h3>📈 Riwayat Pertumbuhan Anak</h3>
+                    <p style="text-align: center; color: #666; margin-top: 1rem;">Fitur grafik pertumbuhan sedang dalam pengembangan</p>
+                    <div class="history-placeholder">
+                        <div class="feature-icon">📊</div>
+                        <p>Grafik pertumbuhan berat badan dan tinggi badan akan ditampilkan di sini</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Journal Form Modal -->
+        <div id="journalModal" class="journal-modal">
+            <div class="journal-modal-content">
+                <span class="close-modal" onclick="closeJournalForm()">&times;</span>
+                <h3>✍️ Catatan Harian</h3>
+                <p class="modal-subtitle">Ceritakan aktivitas anak hari ini</p>
+
+                <div class="form-group">
+                    <label>⏰ Waktu</label>
+                    <select id="journalTime">
+                        <option value="Pagi (06:00-10:00)">Pagi (06:00-10:00)</option>
+                        <option value="Siang (10:00-14:00)">Siang (10:00-14:00)</option>
+                        <option value="Sore (14:00-18:00)">Sore (14:00-18:00)</option>
+                        <option value="Malam (18:00-22:00)">Malam (18:00-22:00)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>🍽️ Makan Apa Hari Ini?</label>
+                    <textarea id="journalMeal" placeholder="Contoh: Sarapan bubur ayam dengan telur rebus, sayur bayam. Anak makan habis 1 mangkuk." rows="3"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>🎯 Aktivitas & Kegiatan</label>
+                    <textarea id="journalActivity" placeholder="Contoh: Bermain puzzle selama 30 menit, tidur siang 2 jam, main di taman." rows="3"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>💊 Vitamin/Obat (opsional)</label>
+                    <input type="text" id="journalMedicine" placeholder="Contoh: Vitamin A, obat demam">
+                </div>
+
+                <div class="form-group">
+                    <label>😊 Kondisi & Mood Anak</label>
+                    <div class="mood-selector">
+                        <label class="mood-option">
+                            <input type="radio" name="mood" value="Sangat Ceria 😄">
+                            <span>😄 Sangat Ceria</span>
+                        </label>
+                        <label class="mood-option">
+                            <input type="radio" name="mood" value="Ceria 😊" checked>
+                            <span>😊 Ceria</span>
+                        </label>
+                        <label class="mood-option">
+                            <input type="radio" name="mood" value="Biasa Saja 😐">
+                            <span>😐 Biasa Saja</span>
+                        </label>
+                        <label class="mood-option">
+                            <input type="radio" name="mood" value="Rewel 😢">
+                            <span>😢 Rewel</span>
+                        </label>
+                        <label class="mood-option">
+                            <input type="radio" name="mood" value="Sakit 🤒">
+                            <span>🤒 Sakit</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>📝 Catatan Tambahan</label>
+                    <textarea id="journalNotes" placeholder="Catatan lain yang ingin Anda ingat..." rows="2"></textarea>
+                </div>
+
+                <div class="modal-buttons">
+                    <button class="btn btn-primary" onclick="saveJournal()">💾 Simpan Catatan</button>
+                    <button class="btn btn-secondary" onclick="closeJournalForm()">Batal</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Komunitas Page -->
+    <div id="komunitas" class="page">
+        <div class="page-hero">
+            <h1>Komunitas Gizi Desa</h1>
+            <p>Berbagi pengalaman dan saling mendukung sesama orang tua</p>
+        </div>
+
+        <div class="container">
+            <div class="community-card">
+                <div class="feature-icon">👥</div>
+                <h3>Forum Diskusi</h3>
+                <p>Fitur ini sedang dalam pengembangan. Segera hadir untuk Anda!</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login Page -->
+    <div id="login" class="page">
+        <div class="auth-container">
+            <div class="auth-card">
+                <h2>Login</h2>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="loginEmail" placeholder="email@example.com">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="loginPassword" placeholder="Password">
+                </div>
+                <button class="btn btn-primary" style="width: 100%;" onclick="login()">Login</button>
+                <p style="text-align: center; margin-top: 1rem;">
+                    Belum punya akun? <a href="#" onclick="navigateToPage('register')" style="color: #4CAF50;">Daftar di sini</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Register Page -->
+    <div id="register" class="page">
+        <div class="auth-container">
+            <div class="auth-card">
+                <h2>Daftar Akun</h2>
+                <div class="form-group">
+                    <label>Nama Lengkap</label>
+                    <input type="text" id="registerName" placeholder="Nama Lengkap">
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="registerEmail" placeholder="email@example.com">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="registerPassword" placeholder="Password">
+                </div>
+                <button class="btn btn-primary" style="width: 100%;" onclick="register()">Daftar</button>
+                <p style="text-align: center; margin-top: 1rem;">
+                    Sudah punya akun? <a href="#" onclick="navigateToPage('login')" style="color: #4CAF50;">Login di sini</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
